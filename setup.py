@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Aleksandr Kopylov
 # SPDX-License-Identifier: GPL-3.0-only
 """fishy-bash — a fish-like bash on Linux, Termux and Windows Git Bash:
-ble.sh (autosuggestions, syntax colors), fzf, starship, history settings.
+ble.sh (autosuggestions, syntax colors; not on Windows), fzf, starship,
+history settings.
 
 bash stays your shell: nothing here changes the login shell or hands off to
 another shell. macOS isn't supported.
@@ -453,8 +454,8 @@ def install_tools():
 # bash setup (Linux, Termux, Git Bash)
 # ---------------------------------------------------------------------------
 def install_blesh():
-    """Install or update ble.sh from the nightly tarball. The tarball is
-    prebuilt, so unlike a git checkout it needs no make (Git Bash has none)."""
+    """Install or update ble.sh from the nightly tarball (Linux and Termux
+    only). The tarball is prebuilt, so unlike a git checkout it needs no make."""
     if DRY_RUN:
         info(f"[dry-run] would download {BLESH_URL}")
         info("[dry-run] would run: bash ble-nightly/ble.sh --install ~/.local/share")
@@ -473,15 +474,8 @@ def install_blesh():
         except (tarfile.TarError, ValueError) as e:
             warn(f"ble.sh archive rejected ({e}); skipping it.")
             return
-        # cd, then a relative path: ble.sh finds its own files via $PWD when
-        # its path doesn't start with "/". On Windows a full path is C:/...,
-        # which it would glue onto $PWD; after `cd` Git Bash's $PWD is /c/...
-        # as_posix(): backslashes are escape characters to bash.
-        # USER/LANG: empty when started from PowerShell; ble.sh warns then.
-        r = shell('cd "$1" && export USER="${USER:-$(id -un)}" '
-                  'LANG="${LANG:-C.UTF-8}" && '
-                  'bash ble-nightly/ble.sh --install "$HOME/.local/share"',
-                  Path(tmp).as_posix())
+        r = shell('bash "$1" --install "$HOME/.local/share"',
+                  Path(tmp) / "ble-nightly" / "ble.sh")
         if r is not None and r.returncode:
             warn("ble.sh install failed (see above); the rest still works without it.")
 
