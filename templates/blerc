@@ -1,0 +1,10 @@
+# ble.sh settings. Installed by fishy-bash setup.py from templates/blerc;
+# every run overwrites this copy.
+#
+# Up/Down keep ble.sh's defaults (move between lines, then history);
+# substring history search is on C-x p / C-x n out of the box.
+
+# fzf (Ctrl+R, Ctrl+T, Alt+C, **<Tab>) through ble.sh's own integration;
+# -d loads it in the background after the first prompt.
+ble-import -d integration/fzf-completion
+ble-import -d integration/fzf-key-bindings
