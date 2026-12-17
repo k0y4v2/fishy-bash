@@ -285,7 +285,8 @@ class AptInstallTest(TempHomeTest):
 
     NAMES = {"fzf": "fzf", "starship": "starship"}
 
-    def apt(self, installed=(), sudo=True, candidates=("fzf", "starship"), rc=0):
+    def apt(self, installed=(), sudo=True, candidates=("fzf", "starship"), rc=0,
+            answer=True, no_sudo=False):
         calls = []
 
         def fake_run(args, **_kw):
@@ -295,6 +296,8 @@ class AptInstallTest(TempHomeTest):
         with mock.patch.object(setup, "dpkg_installed", lambda p: p in installed), \
                 mock.patch.object(setup, "apt_candidate", lambda p: p in candidates), \
                 mock.patch.object(setup, "have_sudo", lambda: sudo), \
+                mock.patch.object(setup, "ask", lambda *_a, **_kw: answer), \
+                mock.patch.object(setup, "NO_SUDO", no_sudo), \
                 mock.patch.object(setup, "run", fake_run), \
                 contextlib.redirect_stdout(io.StringIO()):
             return setup.apt_install(self.NAMES), calls
@@ -308,6 +311,14 @@ class AptInstallTest(TempHomeTest):
         managed, calls = self.apt(installed=("fzf",), sudo=False)
         self.assertEqual(managed, {"fzf"})
         self.assertEqual(calls, [])
+
+    def test_declining_sudo_falls_back(self):
+        # Both "n" at the prompt and --no-sudo: sudo is never called.
+        for kw in ({"answer": False}, {"no_sudo": True}):
+            with self.subTest(**kw):
+                managed, calls = self.apt(installed=("fzf",), **kw)
+                self.assertEqual(managed, {"fzf"})
+                self.assertEqual(calls, [])
 
     def test_installs_only_what_apt_has(self):
         managed, calls = self.apt(candidates=("fzf",))  # Debian 12: no starship

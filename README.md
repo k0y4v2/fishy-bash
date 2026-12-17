@@ -6,14 +6,15 @@ installs. bash stays your shell: nothing changes your login shell or hands off
 to another shell.
 
 ```sh
-python setup.py            # shows the plan, asks once
+python setup.py            # shows the plan, asks before changing anything
 python setup.py --dry-run  # only prints what would change
+python setup.py --no-sudo  # never calls sudo (prod/shared boxes)
 ```
 
 | Platform | fzf and starship come from |
 |----------|-----------------------------|
-| Debian/Ubuntu/WSL with sudo rights | `apt-get` (asks for your sudo password once) |
-| Linux without sudo, or not apt-based | copies in `~` |
+| Debian/Ubuntu/WSL with sudo rights | `apt-get` (asks whether to use sudo first) |
+| Linux without sudo, not apt-based, or you said no | copies in `~` |
 | Windows (Git Bash) | `winget` (starship's MSI may show a UAC prompt) |
 | Termux | `pkg` |
 

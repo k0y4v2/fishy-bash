@@ -30,6 +30,7 @@ IS_MACOS = platform.system() == "Darwin"
 IS_TERMUX = "TERMUX_VERSION" in os.environ
 HOME = Path.home()
 DRY_RUN = False
+NO_SUDO = False  # --no-sudo: never call sudo; apt tools go into ~ instead
 
 FISHY_DIR = HOME / ".config" / "fishy"
 FISHY_BASHRC = FISHY_DIR / "bashrc.bash"
@@ -277,13 +278,22 @@ def apt_install(names):
     todo = {t: pkg for t, pkg in names.items() if t not in managed}
     if not todo:
         return managed
+    tools = ", ".join(sorted(todo))
+    if NO_SUDO:
+        info(f"--no-sudo: {tools} go into ~ instead of apt.")
+        return managed
     if DRY_RUN:
         avail = {t for t, pkg in todo.items() if apt_candidate(pkg)}
         info(f"[dry-run] would ask for sudo, then: apt-get update && "
              f"apt-get install -y {' '.join(todo[t] for t in sorted(avail))}")
         return managed | avail
+    # Ask before sudo: on some machines (prod servers, shared boxes) elevating
+    # needs a reason. No: the same tools go into ~ without root.
+    if not ask(f"Install {tools} with sudo apt-get? (n: into ~, no sudo)"):
+        info(f"No sudo: {tools} go into ~ instead.")
+        return managed
     if not have_sudo():
-        warn(f"No sudo rights: {', '.join(sorted(todo))} will go into ~ instead.")
+        warn(f"No sudo rights: {tools} will go into ~ instead.")
         return managed
     try:
         # Refresh the lists first: a stale or empty cache (fresh containers)
@@ -579,8 +589,8 @@ PLAN = """
 Will install/update: ble.sh (autosuggestions, syntax colors) into ~,
                      except on Windows (it lags in Git Bash)
                      fzf (fuzzy Ctrl+R / Ctrl+T / Alt+C) and starship (prompt)
-                     with apt (asks for sudo), winget or pkg; into ~ if that
-                     isn't possible
+                     with apt (asks first whether to use sudo), winget or
+                     pkg; into ~ if that isn't possible or you say no
 Will write:          ~/.config/fishy/bashrc.bash,
                      ~/.config/fishy/blerc (not on Windows),
                      ~/.config/starship.toml (backup kept if it differs)
@@ -617,12 +627,16 @@ def parse_args():
     parser.add_argument(
         "--dry-run", action="store_true",
         help="Only print what would be installed/written")
+    parser.add_argument(
+        "--no-sudo", action="store_true",
+        help="Never call sudo: fzf/starship go into ~ instead of apt")
     return parser.parse_args()
 
 
 def main():
-    global DRY_RUN
-    DRY_RUN = parse_args().dry_run
+    global DRY_RUN, NO_SUDO
+    args = parse_args()
+    DRY_RUN, NO_SUDO = args.dry_run, args.no_sudo
 
     title("fishy-bash setup" + (" [DRY RUN]" if DRY_RUN else ""))
 
